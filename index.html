@@ -1,107 +1,158 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>HugSpace 🤗</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I Love You Puzzle</title>
   <style>
+    :root {
+      --bg: linear-gradient(135deg, #fff0f5, #ffe4e1);
+      --card: #ffffff;
+      --accent: #ff4d6d;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: Arial, sans-serif;
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      background: var(--bg);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      background: linear-gradient(135deg, #ffdde1, #ee9ca7, #c3a6ff);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px;
       text-align: center;
     }
 
     h1 {
-      font-size: 2.5rem;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
+      font-size: 24px;
     }
 
     .card {
-      background: white;
-      padding: 20px;
+      background: var(--card);
       border-radius: 20px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-      margin-bottom: 20px;
-      width: 90%;
-      max-width: 400px;
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
     }
 
-    button {
-      padding: 12px 20px;
-      border: none;
-      border-radius: 15px;
-      font-size: 16px;
-      cursor: pointer;
-      background: #ff7aa2;
-      color: white;
-      transition: 0.3s;
-    }
-
-    button:hover {
-      transform: scale(1.05);
-    }
-
-    .hug {
-      font-size: 50px;
-      margin-top: 10px;
-      animation: pop 0.3s ease;
-    }
-
-    @keyframes pop {
-      from { transform: scale(0); }
-      to { transform: scale(1); }
-    }
-
-    input, textarea {
+    #puzzle {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      aspect-ratio: 1/1;
       width: 100%;
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid #ccc;
-      margin-top: 10px;
+      margin: 0 auto;
+    }
+
+    .piece {
+      width: 100%;
+      aspect-ratio: 1/1;
+      background-image: url('heart.png');
+      background-size: 400% 400%;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .piece:active {
+      transform: scale(0.95);
+    }
+
+    #message {
+      margin-top: 16px;
+      font-size: 22px;
+      color: var(--accent);
+      display: none;
+      animation: fadeIn 0.6s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 400px) {
+      h1 { font-size: 20px; }
+      #message { font-size: 18px; }
     }
   </style>
 </head>
-
 <body>
 
-  <h1>Тебя сейчас обнимут 🤗</h1>
-
+<div class="container">
+  <h1>Mini Puzzle ❤️</h1>
   <div class="card">
-    <button onclick="giveHug()">Получить обнимашку</button>
-    <div id="hugResult"></div>
+    <div id="puzzle"></div>
+    <div id="message">I love you ❤️</div>
   </div>
+</div>
 
-  <div class="card">
-    <h2>Отправить обнимашку 💌</h2>
-    <input type="text" placeholder="Имя">
-    <textarea placeholder="Сообщение"></textarea>
-    <button onclick="alert('Обнимашка отправлена! 🤗')">Обнять</button>
-  </div>
+<script>
+  const puzzle = document.getElementById('puzzle');
+  const message = document.getElementById('message');
 
-  <script>
-    function giveHug() {
-      const messages = [
-        "Ты не один 🤗",
-        "Я рядом 💗",
-        "Всё обязательно будет хорошо ✨",
-        "Тебя ценят и любят 🫶"
-      ];
+  let pieces = [];
+  let order = [];
 
-      const random = messages[Math.floor(Math.random() * messages.length)];
+  for (let i = 0; i < 16; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'piece';
 
-      document.getElementById("hugResult").innerHTML = `
-        <div class="hug">🤗</div>
-        <p>${random}</p>
-      `;
+    const x = i % 4;
+    const y = Math.floor(i / 4);
+
+    piece.style.backgroundPosition = `${x * 33.33}% ${y * 33.33}%`;
+    piece.dataset.index = i;
+
+    pieces.push(piece);
+    order.push(i);
+  }
+
+  order.sort(() => Math.random() - 0.5);
+
+  function render() {
+    puzzle.innerHTML = '';
+    order.forEach(i => puzzle.appendChild(pieces[i]));
+  }
+
+  render();
+
+  let selected = null;
+
+  puzzle.addEventListener('click', (e) => {
+    if (!e.target.classList.contains('piece')) return;
+
+    if (selected === null) {
+      selected = e.target;
+      selected.style.outline = '2px solid #000';
+    } else {
+      const idx1 = Array.from(puzzle.children).indexOf(selected);
+      const idx2 = Array.from(puzzle.children).indexOf(e.target);
+
+      [order[idx1], order[idx2]] = [order[idx2], order[idx1]];
+
+      selected.style.outline = 'none';
+      selected = null;
+
+      render();
+      checkWin();
     }
-  </script>
+  });
+
+  function checkWin() {
+    const win = order.every((val, i) => val === i);
+    if (win) {
+      message.style.display = 'block';
+    }
+  }
+</script>
 
 </body>
 </html>
